@@ -1,0 +1,261 @@
+{
+  "source_rows": 541909,
+  "matched_checks": 48,
+  "months": [
+    {
+      "month": "2010-12",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 74895702
+    },
+    {
+      "month": "2011-01",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 56000026
+    },
+    {
+      "month": "2011-02",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 49806265
+    },
+    {
+      "month": "2011-03",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 68326708
+    },
+    {
+      "month": "2011-04",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 49320712
+    },
+    {
+      "month": "2011-05",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 72333351
+    },
+    {
+      "month": "2011-06",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 69112312
+    },
+    {
+      "month": "2011-07",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 68130011
+    },
+    {
+      "month": "2011-08",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 68268051
+    },
+    {
+      "month": "2011-09",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 101968762
+    },
+    {
+      "month": "2011-10",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 107070467
+    },
+    {
+      "month": "2011-11",
+      "matched": [
+        "净销售额",
+        "发票数",
+        "冲减额",
+        "前3"
+      ],
+      "net_pence": 146175625
+    }
+  ],
+  "answer": {
+    "metric": "净销售额",
+    "unit": "GBP pence",
+    "source_sha256": "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b",
+    "trace": [
+      {
+        "tool": "coverage",
+        "rows": 541909,
+        "first": "2010-12-01",
+        "last": "2011-12-09"
+      },
+      {
+        "tool": "measure",
+        "sql": "SELECT count(*),sum(cents) FROM ledger WHERE day BETWEEN ? AND ?",
+        "params": [
+          "2011-11-01",
+          "2011-11-30"
+        ],
+        "rows": 84711
+      },
+      {
+        "tool": "measure",
+        "sql": "SELECT count(*),sum(cents) FROM ledger WHERE day BETWEEN ? AND ?",
+        "params": [
+          "2011-10-01",
+          "2011-10-31"
+        ],
+        "rows": 60742
+      },
+      {
+        "tool": "bridge",
+        "sql": "SELECT sum(max(cents,0)),sum(max(-cents,0)) FROM ledger WHERE day BETWEEN ? AND ?",
+        "params": [
+          "2011-11-01",
+          "2011-11-30"
+        ],
+        "positive": 150949633,
+        "negative_magnitude": 4774008
+      },
+      {
+        "tool": "bridge",
+        "sql": "SELECT sum(max(cents,0)),sum(max(-cents,0)) FROM ledger WHERE day BETWEEN ? AND ?",
+        "params": [
+          "2011-10-01",
+          "2011-10-31"
+        ],
+        "positive": 115497930,
+        "negative_magnitude": 8427463
+      },
+      {
+        "tool": "group",
+        "sql": "SELECT country,sum(cents) FROM ledger WHERE day BETWEEN ? AND ? GROUP BY country ORDER BY country",
+        "params": [
+          "2011-11-01",
+          "2011-11-30"
+        ],
+        "groups": 24
+      },
+      {
+        "tool": "reconcile",
+        "difference": 0
+      },
+      {
+        "tool": "group",
+        "sql": "SELECT country,sum(cents) FROM ledger WHERE day BETWEEN ? AND ? GROUP BY country ORDER BY country",
+        "params": [
+          "2011-10-01",
+          "2011-10-31"
+        ],
+        "groups": 26
+      },
+      {
+        "tool": "reconcile",
+        "difference": 0
+      }
+    ],
+    "status": "ok",
+    "current": {
+      "start": "2011-11-01",
+      "end": "2011-11-30",
+      "rows": 84711,
+      "value": 146175625
+    },
+    "answer": "2011-11 净销售额为 £1,461,756.25。正金额变化贡献 £354,517.03，冲减额变化贡献 £36,534.55。环比 +36.52%。绝对变化最大的国家为 United Kingdom，变化 £405,367.59。",
+    "previous": {
+      "start": "2011-10-01",
+      "end": "2011-10-31",
+      "rows": 60742,
+      "value": 107070467
+    },
+    "delta": 39105158,
+    "change_pct": 36.52,
+    "bridge": {
+      "positive_effect": 35451703,
+      "reduction_effect": 3653455
+    },
+    "drivers": [
+      [
+        "United Kingdom",
+        40536759
+      ],
+      [
+        "Netherlands",
+        -1485264
+      ],
+      [
+        "Australia",
+        -1034454
+      ],
+      [
+        "EIRE",
+        710543
+      ],
+      [
+        "Japan",
+        651204
+      ]
+    ],
+    "other_delta": -273630
+  },
+  "boundary": {
+    "metric": "净销售额",
+    "unit": "GBP pence",
+    "source_sha256": "f5385cbb54bbebf7196389109c6b0621faab0c304e3702548165e71c84aede8b",
+    "trace": [
+      {
+        "tool": "coverage",
+        "rows": 541909,
+        "first": "2010-12-01",
+        "last": "2011-12-09"
+      }
+    ],
+    "status": "insufficient_data",
+    "answer": "不能覆盖完整的 2011-12，数据边界为 2010-12-01 至 2011-12-09。"
+  }
+}
