@@ -1,19 +1,30 @@
 """Cross-check SQLite answers by independently scanning the source workbook."""
 
+import hashlib
 import io
 import json
+import sqlite3
 import sys
 import zipfile
 from collections import Counter, defaultdict
+from contextlib import closing
 from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 
 from openpyxl import load_workbook
 
 from .agent import ask
+from .ingest import SHA
 
 
 def audit(source, database):
-    with zipfile.ZipFile(source) as z:
+    payload = Path(source).read_bytes()
+    if hashlib.sha256(payload).hexdigest() != SHA:
+        raise ValueError("audit requires the pinned UCI archive")
+    boundary = ask(database, "2011-12 净销售额")
+    if boundary["source_sha256"] != SHA:
+        raise ValueError("ledger and audit inputs have different sources")
+    with zipfile.ZipFile(io.BytesIO(payload)) as z:
         sheet = load_workbook(
             io.BytesIO(z.read("Online Retail.xlsx")), read_only=True, data_only=True
         )
@@ -35,13 +46,17 @@ def audit(source, database):
             reduced[key] += max(0, -int(amount * 100))
     finally:
         sheet.close()
+    uri = Path(database).resolve().as_uri() + "?mode=ro"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        if db.execute("SELECT count(*) FROM ledger").fetchone()[0] != rows:
+            raise ValueError("source row count differs from ledger")
     matches = []
     for month in sorted(totals):
-        result = ask(database, month + " 净销售额")
         if month == "2011-12":
-            if result["status"] != "insufficient_data":
+            if boundary["status"] != "insufficient_data":
                 raise ValueError("incomplete month was accepted")
             continue
+        result = ask(database, month + " 净销售额")
         tests = {
             "净销售额": (sum(totals[month].values()), result["current"]["value"]),
             "发票数": (
@@ -68,7 +83,7 @@ def audit(source, database):
         matched_checks=sum(len(m["matched"]) for m in matches),
         months=matches,
         answer=ask(database, "2011-11 净销售额 为什么变化"),
-        boundary=ask(database, "2011-12 净销售额"),
+        boundary=boundary,
     )
 
 

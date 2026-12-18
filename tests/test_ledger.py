@@ -46,7 +46,20 @@ class LedgerTests(unittest.TestCase):
         self.assertEqual(sum(v for _, v in x["drivers"]) + x["other_delta"], x["delta"])
 
     def test_zero_base(self):
-        self.assertIsNone(ask(self.db, "2024-02 净销售额 环比")["change_pct"])
+        result = ask(self.db, "2024-02 净销售额 环比")
+        self.assertIsNone(result["change_pct"])
+        self.assertIn("变化 £2.50", result["answer"])
+
+    def test_active_days_distinct_from_calendar_coverage(self):
+        result = ask(self.db, "2024-02 净销售额 环比")
+        self.assertEqual(result["current"]["active_days"], 3)
+        self.assertEqual(result["current"]["calendar_days"], 29)
+        self.assertEqual(result["previous"]["calendar_days"], 31)
+
+    def test_incomplete_baseline(self):
+        self.assertEqual(
+            ask(self.db, "2024-01 净销量 环比")["status"], "insufficient_data"
+        )
 
     def test_bridge(self):
         x = ask(self.db, "2024-03 净销售额 为什么变化")
@@ -76,6 +89,39 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ingest(self.source, target)
         self.assertFalse(target.exists())
+
+    def test_duplicate_or_shifted_columns(self):
+        header = ",".join(FIELDS)
+        for suffix, row in [
+            (",UnitPrice", "a,1,2024-01-01,1,UK,2"),
+            ("", "a,1,2024-01-01,1,UK,unexpected"),
+        ]:
+            with self.subTest(suffix=suffix):
+                self.source.write_text(f"{header}{suffix}\n{row}\n", encoding="utf8")
+                with self.assertRaises(ValueError):
+                    ingest(self.source, self.db.with_suffix(".new"))
+
+    def test_malformed_values(self):
+        for row in [
+            ("  ", 1, "2024-01-01", 1, "UK"),
+            ("a", 1, "2024-01-01", 1, "UK\nfoo"),
+            ("a", 1, "2024-01-01", "NaN", "UK"),
+            ("a", "1e999999999", "2024-01-01", 1, "UK"),
+            ("a", "-Infinity", "2024-01-01", 1, "UK"),
+            ("a", 1, "2024-02-30", 1, "UK"),
+        ]:
+            with self.subTest(row=row):
+                with self.source.open("w", newline="") as f:
+                    csv.writer(f).writerows([FIELDS, row])
+                with self.assertRaisesRegex(ValueError, "row 2"):
+                    ingest(self.source, self.db.with_suffix(".new"))
+
+    def test_aggregate_overflow(self):
+        with self.source.open("w", newline="") as f:
+            row = ("a", 1, "2024-01-01", "50000000000000000", "UK")
+            csv.writer(f).writerows([FIELDS, row, row])
+        with self.assertRaisesRegex(ValueError, "row 3"):
+            ingest(self.source, self.db.with_suffix(".new"))
 
     def test_no_overwrite(self):
         with self.assertRaises(FileExistsError):

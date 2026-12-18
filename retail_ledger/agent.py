@@ -29,13 +29,21 @@ def period(db, metric, dates, trace):
     start, end = map(str, dates)
     # Only metric keys validated by the planner may select an expression.
     expr = METRICS[metric]
-    stmt = f"SELECT count(*),{expr} FROM ledger WHERE day BETWEEN ? AND ?"
+    stmt = f"SELECT count(*), {expr}, count(DISTINCT day) FROM ledger WHERE day BETWEEN ? AND ?"
     args = (start, end)
-    n, value = db.execute(stmt, args).fetchone()
+    n, value, days = db.execute(stmt, args).fetchone()
     trace.append(dict(tool="measure", sql=stmt, params=args, rows=n))
     if not n:
         return None
-    return dict(start=start, end=end, rows=n, value=value)
+    # Missing days can be closures or missing extracts. Do not invent zero-value days.
+    return dict(
+        start=start,
+        end=end,
+        rows=n,
+        value=value,
+        active_days=days,
+        calendar_days=(dates[1] - dates[0]).days + 1,
+    )
 
 
 def groups(db, metric, period, trace):
@@ -158,7 +166,7 @@ def ask(path, question):
             out["answer"] += (
                 f"环比 {pct:+.2f}%。"
                 if pct is not None
-                else "上期基数非正，仅展示绝对变化。"
+                else f"上期基数非正，较上月变化 {fmt(delta, money)}，不计算环比百分比。"
             )
             if metric != "发票数" and delta:
                 a = groups(db, metric, current, trace)

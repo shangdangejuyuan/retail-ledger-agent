@@ -136,7 +136,7 @@
       },
       {
         "tool": "measure",
-        "sql": "SELECT count(*),sum(cents) FROM ledger WHERE day BETWEEN ? AND ?",
+        "sql": "SELECT count(*), sum(cents), count(DISTINCT day) FROM ledger WHERE day BETWEEN ? AND ?",
         "params": [
           "2011-11-01",
           "2011-11-30"
@@ -145,7 +145,7 @@
       },
       {
         "tool": "measure",
-        "sql": "SELECT count(*),sum(cents) FROM ledger WHERE day BETWEEN ? AND ?",
+        "sql": "SELECT count(*), sum(cents), count(DISTINCT day) FROM ledger WHERE day BETWEEN ? AND ?",
         "params": [
           "2011-10-01",
           "2011-10-31"
@@ -204,14 +204,18 @@
       "start": "2011-11-01",
       "end": "2011-11-30",
       "rows": 84711,
-      "value": 146175625
+      "value": 146175625,
+      "active_days": 26,
+      "calendar_days": 30
     },
     "answer": "2011-11 净销售额为 £1,461,756.25。正金额变化贡献 £354,517.03，冲减额变化贡献 £36,534.55。环比 +36.52%。绝对变化最大的国家为 United Kingdom，变化 £405,367.59。",
     "previous": {
       "start": "2011-10-01",
       "end": "2011-10-31",
       "rows": 60742,
-      "value": 107070467
+      "value": 107070467,
+      "active_days": 26,
+      "calendar_days": 31
     },
     "delta": 39105158,
     "change_pct": 36.52,
